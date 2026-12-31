@@ -15,7 +15,7 @@
  *   {
  *     "readings": [
  *       {
- *         "tag": "WELL-123.OIL_FLOW",
+ *         "tag": "PITTCO.G-1",  // EXACT Well__c.PI_Tag__c; no suffix unless PI_Tag__c contains it
  *         "timestamp": "2026-08-27T10:15:00Z",
  *         "value": 184.2,
  *         "pressure": 1220,
@@ -101,6 +101,11 @@ global with sharing class SCADAIngestionAPI {
             result.jobId = jobIds[0];
         }
 
+        // KNOWN ISSUE (2026-12-31): unmatched tags still return HTTP 200,
+        // so a bridge checking only status code thinks skipped readings
+        // persisted. Recommended: 207 Multi-Status when some readings
+        // matched and some did not; 422 when none matched. Until then,
+        // callers MUST inspect unmatchedTags / measurementsQueued.
         res.statusCode = 200;
         return JSON.serialize(new Map<String, Object>{
             'status' => 'accepted',

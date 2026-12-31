@@ -96,14 +96,14 @@ def poll_pi_streams(env: dict) -> list:
     now = datetime.utcnow()
     return [
         {
-            "tag": "WELL-TEST.OIL_FLOW",
+            "tag": "PITTCO.G-1",  # EXACT Well__c.PI_Tag__c; no .OIL_FLOW suffix unless PI_Tag__c has it
             "timestamp": (now - timedelta(minutes=90)).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "value": 100,
             "measurementType": "Oil Flow",
         },
         {
-            "tag": "WELL-TEST.GAS_FLOW",
-            "timestamp": (now - timedelta(minutes=90)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "tag": "PITTCO.G-1",  # same exact tag; measurementType distinguishes; offset timestamp vs oil
+            "timestamp": (now - timedelta(minutes=90) + timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "value": 40,
             "measurementType": "Gas Flow",
         },

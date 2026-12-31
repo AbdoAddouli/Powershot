@@ -74,7 +74,7 @@ Implementation notes:
 {
   "readings": [
     {
-      "tag": "WELL-123.OIL_FLOW",
+      "tag": "PITTCO.G-1",
       "timestamp": "2026-08-27T10:15:00Z",
       "value": 184.2,
       "pressure": 1220,
@@ -104,6 +104,23 @@ backward compatibility but should be phased out in favor of tag-based resolution
 can be attributed to **Wells** (required for the monthly allocation rollup).
 
 ### Behavior summary (from `SCADAIngestionAPI`)
+
+> **Tag rule (verified 2026-12-31):** `tag` must **exactly** equal
+> `Well__c.PI_Tag__c` (or `Pipeline__c.PI_Tag__c`), e.g. `PITTCO.G-1`.
+> The receiver does an exact map lookup — do **not** append
+> `.OIL_FLOW` / `.GAS_FLOW` / `.PT` / `.TT` suffixes unless the record's
+> `PI_Tag__c` itself contains that suffix. `measurementType`
+> distinguishes oil/gas/pressure/temperature. Because
+> `External_Key__c = source|tag|timestamp` has no measurement type,
+> same-tag readings in one tick need distinct timestamps (simulator
+> offsets +0/+1/+2/+3s) or dedupe drops all but the first.
+>
+> **Known issue — `unmatchedTags` returns HTTP 200:** skipped readings
+> still get `200 accepted`, so status-code-only bridges silently lose
+> data. Callers must inspect `unmatchedTags`/`measurementsQueued`.
+> Recommended receiver change: **207** when some matched/some didn't,
+> **422** when none matched. Not yet implemented in org.
+
 - Unmatched tags are reported per-request in `unmatchedTags` and **skipped, not fatal** — other
   readings still land.
 - **Idempotent:** `External_Key__c = <Source_System>|<tag|pipelineId>|<timestamp>`, unique in the
@@ -117,7 +134,7 @@ can be attributed to **Wells** (required for the monthly allocation rollup).
     "jobId": "707...",
     "jobCount": 1,
     "measurementsQueued": 12,
-    "unmatchedTags": ["WELL-999.BADTAG"],
+    "unmatchedTags": ["WELL-UNKNOWN-999"],
     "chunked": false
   }
   ```
@@ -131,12 +148,8 @@ Create one AF **Element** per Well and per Pipeline whose **name equals the valu
 
 | Purpose | Tag pattern | Router value |
 |---|---|---|
-| Well oil flow | `WELL-<name>.OIL_FLOW` | `Oil Flow` |
-| Well gas flow | `WELL-<name>.GAS_FLOW` | `Gas Flow` |
-| Well water flow | `WELL-<name>.WATER_FLOW` | `Water Flow` |
-| Well tubing pressure | `WELL-<name>.PT` | `Pressure` |
-| Well temperature | `WELL-<name>.TT` | `Temperature` |
-| Pipeline pressure | `PIPE-<name>.PT` | `Pressure` |
+| Any well reading | exact `Well__c.PI_Tag__c`, e.g. `PITTCO.G-1` | `Oil Flow`/`Gas Flow`/`Water Flow`/`Pressure`/`Temperature` |
+| Any pipeline reading | exact `Pipeline__c.PI_Tag__c` | as above |
 | Pipeline flow | `PIPE-<name>.FLOW` | `Other` |
 
 Every tag that must contribute to the monthly `Production_Allocation__c` rollup **must be a

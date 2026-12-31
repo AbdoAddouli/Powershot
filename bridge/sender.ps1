@@ -12,7 +12,7 @@
 
 .EXAMPLE
     .\sender.ps1
-    .\sender.ps1 -ReadingsJson '{"readings":[{"tag":"WELL-TEST.OIL_FLOW","timestamp":"2026-08-30T10:00:00Z","value":100,"measurementType":"Oil Flow"}]}'
+    .\sender.ps1 -ReadingsJson '{"readings":[{"tag":"PITTCO.G-1","timestamp":"2026-08-30T10:00:00Z","value":100,"measurementType":"Oil Flow"}]}'
 #>
 param(
     [string]$ReadingsJson,
@@ -72,7 +72,7 @@ if ([string]::IsNullOrWhiteSpace($ReadingsJson)) {
     $body = @{
         readings = @(
             @{
-                tag            = 'WELL-TEST.OIL_FLOW'
+                tag            = 'PITTCO.G-1'  # EXACT Well__c.PI_Tag__c, no suffix
                 timestamp      = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss'Z'")
                 value          = 100
                 pressure       = 1220

@@ -19,9 +19,11 @@ Env vars:
   SCADA_ENDPOINT        POST .../services/apexrest/api/scada/measurements
   SCADA_SHARED_SECRET   must match SCADA_Config__c.Shared_Secret__c
   SCADA_ACCESS_TOKEN    Salesforce OAuth bearer token (integration user)
-  SCADA_SIM_WELLS       comma list of PI tag prefixes, e.g. WELL-TEST,WELL-DEMO-2
-                        (prefix must equal Well__c.PI_Tag__c prefix in org;
-                         readings use <prefix>.OIL_FLOW / .GAS_FLOW / .PT / .TT)
+  SCADA_SIM_WELLS       comma list of EXACT Well__c.PI_Tag__c values,
+                        e.g. PITTCO.G-1 (receiver does an exact map lookup;
+                        do NOT append .OIL_FLOW/.PT/.TT suffixes unless the
+                        Well's PI_Tag__c itself contains that suffix.
+                        measurementType, not the tag, distinguishes readings)
 
 Examples:
   python3 scada_simulator.py --dry-run --scenario normal
@@ -29,7 +31,7 @@ Examples:
   python3 scada_simulator.py --scenario anomaly --ticks 8
   python3 scada_simulator.py --scenario replay      # same body twice (idempotency)
   python3 scada_simulator.py --scenario bad-signature  # expect HTTP 401
-  python3 scada_simulator.py --scenario unmatched   # expect unmatchedTags, HTTP 200
+  python3 scada_simulator.py --scenario unmatched   # HTTP 200 + unmatchedTags (known issue; want 207/422)
   python3 scada_simulator.py --self-test
 """
 import argparse, hashlib, hmac, json, math, os, random, sys, time
@@ -40,7 +42,13 @@ def sign(body: bytes, secret: str) -> str:
     return hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
 
 def readings_for_tick(wells, tick, start, step_minutes, scenario, rng):
-    ts = (start + timedelta(minutes=step_minutes * tick)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    base = start + timedelta(minutes=step_minutes * tick)
+    # Receiver External_Key__c = source|tag|timestamp (no measurementType),
+    # and tag must EXACTLY equal Well__c.PI_Tag__c (e.g. PITTCO.G-1).
+    # Same-tag readings in one tick therefore use +0/+1/+2/+3s timestamps,
+    # otherwise in-request dedupe would silently drop all but the first.
+    def ts(offset_s):
+        return (base + timedelta(seconds=offset_s)).strftime("%Y-%m-%dT%H:%M:%SZ")
     out = []
     for wi, well in enumerate(wells):
         phase = tick / 6.0 + wi
@@ -55,16 +63,16 @@ def readings_for_tick(wells, tick, start, step_minutes, scenario, rng):
             oil *= 0.35
             temp += 9
             quality = "Uncertain"
-        prefix = "WELL-UNKNOWN-999" if scenario == "unmatched" else well
+        tag = "WELL-UNKNOWN-999" if scenario == "unmatched" else well  # exact PI_Tag__c, no suffix
         out += [
-            {"tag": f"{prefix}.OIL_FLOW", "timestamp": ts, "value": round(oil, 2),
+            {"tag": tag, "timestamp": ts(0), "value": round(oil, 2),
              "pressure": round(pressure, 1), "temperature": round(temp, 2),
              "measurementType": "Oil Flow", "quality": quality},
-            {"tag": f"{prefix}.GAS_FLOW", "timestamp": ts, "value": round(gas, 2),
+            {"tag": tag, "timestamp": ts(1), "value": round(gas, 2),
              "measurementType": "Gas Flow", "quality": quality},
-            {"tag": f"{prefix}.PT", "timestamp": ts, "value": round(pressure, 1),
+            {"tag": tag, "timestamp": ts(2), "value": round(pressure, 1),
              "measurementType": "Pressure", "quality": quality},
-            {"tag": f"{prefix}.TT", "timestamp": ts, "value": round(temp, 2),
+            {"tag": tag, "timestamp": ts(3), "value": round(temp, 2),
              "measurementType": "Temperature", "quality": quality},
         ]
     return out
@@ -102,7 +110,7 @@ def main():
         print("self-test OK: HMAC-SHA256 signing matches receiver formula")
         return
 
-    wells = [w.strip() for w in os.environ.get("SCADA_SIM_WELLS", "WELL-TEST").split(",") if w.strip()]
+    wells = [w.strip() for w in os.environ.get("SCADA_SIM_WELLS", "PITTCO.G-1").split(",") if w.strip()]
     endpoint = os.environ.get("SCADA_ENDPOINT", "")
     secret = os.environ.get("SCADA_SHARED_SECRET", "")
     token = os.environ.get("SCADA_ACCESS_TOKEN", "")
@@ -125,6 +133,10 @@ def main():
             continue
         status, resp = post(endpoint, body, secret, token, a.scenario == "bad-signature")
         print(f"send {i}/{len(bodies)} status={status} response={resp[:500]}")
+        if status == 200 and '"unmatchedTags":[]' not in resp.replace(" ", "") and "unmatchedTags" in resp:
+            print("WARNING: HTTP 200 but unmatchedTags non-empty - those readings were SKIPPED, "
+                  "not persisted. Check tag exactly equals Well__c.PI_Tag__c. "
+                  "(Known receiver issue: partial failure should be 207, all-unmatched 422.)")
         if a.interval_seconds and i < len(bodies):
             time.sleep(a.interval_seconds)
 
