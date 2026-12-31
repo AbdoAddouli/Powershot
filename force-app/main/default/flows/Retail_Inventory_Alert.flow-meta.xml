@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>66.0</apiVersion>
-    <description>Create restock tasks when fuel inventory is below minimum threshold</description>
+    <description>Create restock tasks when fuel inventory is below minimum threshold. Source status is Draft: deploy, debug with a test record, add a duplicate guard so the same tank does not get a new task every run, then activate in the org.</description>
     <label>Retail Inventory Alert</label>
     <processMetadataValues>
         <name>BuilderType</name>
@@ -10,20 +10,49 @@
         </value>
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
+    <recordLookups>
+        <name>Get_Fuel_Inventory</name>
+        <label>Get Fuel Inventory</label>
+        <locationX>200</locationX>
+        <locationY>200</locationY>
+        <connector>
+            <targetReference>Loop_Inventory</targetReference>
+        </connector>
+        <object>Fuel_Inventory__c</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>Current_Volume__c</queriedFields>
+        <queriedFields>Minimum_Threshold__c</queriedFields>
+        <getFirstRecordOnly>false</getFirstRecordOnly>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <loops>
+        <name>Loop_Inventory</name>
+        <label>Loop Inventory</label>
+        <locationX>400</locationX>
+        <locationY>200</locationY>
+        <collectionReference>Get_Fuel_Inventory</collectionReference>
+        <iterationOrder>Asc</iterationOrder>
+        <nextValueConnector>
+            <targetReference>Check_Low_Inventory</targetReference>
+        </nextValueConnector>
+    </loops>
     <decisions>
         <name>Check_Low_Inventory</name>
         <label>Check Low Inventory</label>
-        <locationX>200</locationX>
+        <locationX>600</locationX>
         <locationY>200</locationY>
+        <defaultConnector>
+            <targetReference>Loop_Inventory</targetReference>
+        </defaultConnector>
         <defaultConnectorLabel>OK</defaultConnectorLabel>
         <rules>
             <name>Low_Inventory</name>
             <conditionLogic>AND</conditionLogic>
             <conditions>
-                <leftValueReference>$Record.Current_Volume__c</leftValueReference>
+                <leftValueReference>Loop_Inventory.Current_Volume__c</leftValueReference>
                 <operator>LessThan</operator>
                 <rightValue>
-                    <elementReference>$Record.Minimum_Threshold__c</elementReference>
+                    <elementReference>Loop_Inventory.Minimum_Threshold__c</elementReference>
                 </rightValue>
             </conditions>
             <connector>
@@ -35,8 +64,11 @@
     <recordCreates>
         <name>Create_Restock_Task</name>
         <label>Create Restock Task</label>
-        <locationX>200</locationX>
+        <locationX>800</locationX>
         <locationY>200</locationY>
+        <connector>
+            <targetReference>Loop_Inventory</targetReference>
+        </connector>
         <inputAssignments>
             <field>Subject</field>
             <value>
@@ -58,7 +90,7 @@
         <inputAssignments>
             <field>WhatId</field>
             <value>
-                <elementReference>$Record.Id</elementReference>
+                <elementReference>Loop_Inventory.Id</elementReference>
             </value>
         </inputAssignments>
         <object>Task</object>
@@ -68,9 +100,8 @@
         <locationX>50</locationX>
         <locationY>0</locationY>
         <connector>
-            <targetReference>Check_Low_Inventory</targetReference>
+            <targetReference>Get_Fuel_Inventory</targetReference>
         </connector>
-        <object>Fuel_Inventory__c</object>
         <schedule>
             <frequency>Daily</frequency>
             <startDate>2026-06-07</startDate>
@@ -78,5 +109,5 @@
         </schedule>
         <triggerType>Scheduled</triggerType>
     </start>
-    <status>Active</status>
+    <status>Draft</status>
 </Flow>

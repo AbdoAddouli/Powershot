@@ -20,12 +20,15 @@ Check items off only with evidence (test run, screenshot, or commit).
 
 ## P1 — Broken / unproven automation
 
-- [ ] Fix the three scheduled Flows that reference `$Record`
-      (`Inspection_Due`, `Production_Reconciliation`,
-      `Retail_Inventory_Alert`): scheduled-trigger Flows have no `$Record`;
-      use a Get Records element filtered by due date/status instead.
-      `Inspection_Due` was verified in source on 2026-12-31: Scheduled
-      trigger + `$Record.Next_Due_Date__c` and other `$Record` fields.
+- [x] Source-fix the three scheduled Flows that referenced `$Record`
+      with no entry filters (`Inspection_Due`,
+      `Production_Reconciliation`, `Retail_Inventory_Alert`): converted
+      to Get Records + Loop (the `Land_Lease_Expiration` pattern) and set
+      to Draft in source on 2026-12-31 so a deploy cannot activate them.
+- [ ] Deploy those three Flows, debug each with a test record, add a
+      duplicate guard (same record must not create a new inspection /
+      report / task every run), then activate in the org. Not done yet:
+      org Flows were not changed or activated.
 - [ ] Grant `classAccess` on the matching `O_G_*` permission sets for each
       agent/service Apex class (audit found zero `classAccess` across the
       `O_G_*` sets), then test as a role user and as the agent user.
@@ -43,7 +46,10 @@ Check items off only with evidence (test run, screenshot, or commit).
 - [ ] Create/verify a Partner Community test user, log in to the portal,
       and record that they see only their Account-matched wells,
       production, invoices, compliance and HSE records.
-- [ ] Fix the portal access form typo ("Companym").
+- [x] Fix the portal access form typo ("Companym" -> "Company") in
+      `customRegister.html` source on 2026-12-31.
+- [ ] Deploy `customRegister` and publish the PowerShot Experience site,
+      then verify the live SelfRegister page. Not done yet.
 - [ ] Decide the duplicate Experience Cloud sites (keep PowerShot, retire
       or rename the inactive duplicate) — deletion needs explicit approval.
 

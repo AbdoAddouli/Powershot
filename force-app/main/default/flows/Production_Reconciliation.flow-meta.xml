@@ -2,36 +2,7 @@
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>66.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
-    <decisions>
-        <name>Check_Zero_Production</name>
-        <label>Check Zero Production</label>
-        <locationX>200</locationX>
-        <locationY>200</locationY>
-        <defaultConnectorLabel>Has Production</defaultConnectorLabel>
-        <rules>
-            <name>Zero_Production</name>
-            <conditionLogic>or</conditionLogic>
-            <conditions>
-                <leftValueReference>$Record.Oil_Volume_bbls__c</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <numberValue>0.0</numberValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>$Record.Gas_Volume_MCF__c</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <numberValue>0.0</numberValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Flag_Discrepancy</targetReference>
-            </connector>
-            <label>Zero Production</label>
-        </rules>
-    </decisions>
-    <description>Flag production records with zero oil or gas volumes monthly</description>
+    <description>Flag production records with zero oil or gas volumes. Source status is Draft: deploy, debug with a test record, add a duplicate guard so the same allocation is not flagged every run, then activate in the org.</description>
     <label>Production Reconciliation</label>
     <processMetadataValues>
         <name>BuilderType</name>
@@ -40,11 +11,55 @@
         </value>
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
+    <recordLookups>
+        <name>Get_Zero_Production</name>
+        <label>Get Zero Production</label>
+        <locationX>200</locationX>
+        <locationY>200</locationY>
+        <connector>
+            <targetReference>Loop_Allocations</targetReference>
+        </connector>
+        <filterLogic>OR</filterLogic>
+        <filters>
+            <field>Oil_Volume_bbls__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <numberValue>0.0</numberValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Gas_Volume_MCF__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <numberValue>0.0</numberValue>
+            </value>
+        </filters>
+        <object>Production_Allocation__c</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>Oil_Volume_bbls__c</queriedFields>
+        <queriedFields>Gas_Volume_MCF__c</queriedFields>
+        <getFirstRecordOnly>false</getFirstRecordOnly>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <loops>
+        <name>Loop_Allocations</name>
+        <label>Loop Allocations</label>
+        <locationX>400</locationX>
+        <locationY>200</locationY>
+        <collectionReference>Get_Zero_Production</collectionReference>
+        <iterationOrder>Asc</iterationOrder>
+        <nextValueConnector>
+            <targetReference>Flag_Discrepancy</targetReference>
+        </nextValueConnector>
+    </loops>
     <recordCreates>
         <name>Flag_Discrepancy</name>
         <label>Flag Discrepancy</label>
-        <locationX>400</locationX>
+        <locationX>600</locationX>
         <locationY>200</locationY>
+        <connector>
+            <targetReference>Loop_Allocations</targetReference>
+        </connector>
         <inputAssignments>
             <field>Notes__c</field>
             <value>
@@ -70,9 +85,8 @@
         <locationX>50</locationX>
         <locationY>0</locationY>
         <connector>
-            <targetReference>Check_Zero_Production</targetReference>
+            <targetReference>Get_Zero_Production</targetReference>
         </connector>
-        <object>Production_Allocation__c</object>
         <schedule>
             <frequency>Daily</frequency>
             <startDate>2026-07-01</startDate>
@@ -80,5 +94,5 @@
         </schedule>
         <triggerType>Scheduled</triggerType>
     </start>
-    <status>Active</status>
+    <status>Draft</status>
 </Flow>
