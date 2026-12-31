@@ -1,58 +1,104 @@
-# Salesforce DX Project
+# PowerShot — Salesforce Oil & Gas Operations Platform
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+PowerShot is a Salesforce platform covering the Oil & Gas value chain, from
+mineral-rights and lease acquisition through wells, production, pipelines,
+refining, terminals and retail fuel sales, with HSE, permit-to-work and
+regulatory compliance across every segment.
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+- Interactive documentation: https://abdoaddouli.github.io/Powershot/01-company-overview.html
+- JV Partner Portal (Experience Cloud): https://orgfarm-4d94271bcc-dev-ed.develop.my.site.com/PowerShot
+- Portfolio: https://abdoaddouli.github.io/portfolio/
 
-## Prerequisites
+## Honest status (2026-12-31)
 
-Before you start, make sure you have:
+This is a developer-edition demonstration platform with synthetic/seeded data,
+not a production deployment for a real operator.
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+Verified in the org on 2026-12-31: PowerShot app with wells, production
+allocations, HSE incidents, joint ventures, invoices and portal access
+requests (23 requests); 9 active triggers; 12 Flows in the org (9 active);
+one active Agentforce agent (O&G Operations Assistant, 7 topics + router);
+an active Experience Cloud PowerShot site with login and partner access
+request; 7 Named Credentials in the org.
 
-## Project Structure
+Known limits, stated plainly:
 
-Your DX project follows this structure:
+- Agentforce topics exist in source as 12 GenAI plugins, but wired actions
+  were not verified end to end in the org audit. Do not claim 8 working
+  functions until each action is tested live.
+- SCADA/PI, Petrel and EPA/CDX are integration patterns verified against
+  test/bridge endpoints in a dev org. No SCADA, Petrel or EPA Named
+  Credential was present in the org audit, so do not claim live industrial
+  SCADA or live regulatory filing.
+- The JV portal logged-in partner isolation test (a partner user seeing only
+  their Account-matched data) still needs to be run and recorded.
+- Org health items are open: security score, storage, invalid Apex classes
+  and test-data cleanup. See `docs/P1_CLEANUP.md`.
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+## Counting basis
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+Older documents quote different totals because they count different things.
+Use this basis from now on and date every count:
 
-## Get Started
+| Component | Source in this repo (2026-12-31) | Org audit (2026-12-31) |
+| --- | --- | --- |
+| Apex classes | 65 class files incl. tests, portal/access and Store/GTM | 103 custom classes incl. tests |
+| Triggers | 9 | 9 active |
+| Flows | 11 | 12 unmanaged, 9 active |
+| LWC | 29 folders incl. portal/auth/Store | ~29 custom LWC |
+| Objects | 39 folders incl. standard objects + platform event | exact custom count not verified |
+| Permission sets | 23 incl. GTM/access/internal | 176 total incl. standard |
+| GenAI plugins | 12 | 7 topics + router visible |
+| Named Credentials | 9 in source | 7 in org |
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+The Store/GTM/GA4 ecosystem shares this repo/org and is a separate project;
+exclude it from core PowerShot counts and say so when quoting numbers.
 
-## Common Salesforce CLI Commands
+## Architecture
 
-Here are common CLI commands that you'll use the most:
+- Thin triggers delegating to Apex service classes; Queueable/Batch/
+  Schedulable Apex for callouts, pricing sync, telemetry rollup and
+  compliance jobs.
+- Named/External Credentials for external APIs; HMAC fail-closed inbound
+  REST for SCADA-style telemetry and WhatsApp.
+- Platform Events + Queueable for Slack HSE alerts.
+- Record-triggered and scheduled Flows alongside Apex schedulers.
+- Experience Cloud JV Partner Portal: private OWDs, Account-based Sharing
+  Set, `with sharing` portal controllers, CRUD/FLS checks.
+- Agentforce O&G Operations Assistant with confirmation-gated writes.
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+## Business segments
 
-## Use Agentforce Vibes to Build Lightning Apps
+- Upstream: leases, land parcels, wells, well operations, production
+  allocations, joint ventures.
+- Midstream: pipelines, stations, measurements, inspections,
+  transportation nominations, SCADA/PI-style telemetry.
+- Downstream: refineries, terminals, fuel inventory, retail outlets,
+  supply agreements.
+- Cross-domain: HSE incidents/observations, permits to work, regulatory
+  permits, compliance reports, work orders, contracts, invoicing.
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+## Demo story
 
-## Additional Resources
+Well to revenue: lease -> well lifecycle -> telemetry/production allocation
+-> JV billing/invoice -> partner portal royalty view -> agent explains
+compliance/HSE, with confirmation before any write.
 
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
+## Documentation in this repo
 
+- `POWERSHOT_DOCUMENTATION.md` — main technical documentation (check its
+  date; counts may lag the table above).
+- `DATA_MODEL.md`, `BUSINESS_PROCESS_MAPPING.md`,
+  `PowerShot_ARCHITECTURE.md`, `API_INTEGRATIONS.md`,
+  `EXPERIENCE_CLOUD_PORTAL_ARCHITECTURE.md`, `SCADA_PI_INTEGRATION.md`,
+  `HEADLESS_360_ARCHITECTURE.md`, `docs/headless_audit.md`.
+- `docs/P1_CLEANUP.md` — prioritised cleanup checklist from the
+  2026-12-31 audit.
+
+## Develop
+
+Salesforce DX project. Authorize an org with `sf org login web`, deploy with
+`sf project deploy start`, run tests with `sf apex run test`. Metadata lives
+in `force-app/main/default/`; see `sfdx-project.json` for package/API
+settings. Never commit API keys, webhook URLs or tokens: use Named
+Credentials / External Credentials and protected custom settings.
