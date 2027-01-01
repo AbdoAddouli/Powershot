@@ -353,6 +353,24 @@
         </div>
     </div>
 
-    <div class="footer">PowerShot — Oil &amp; Gas Salesforce Solution &bull; Confidential &bull; September 2026</div>
+    <style>.current-state{max-width:1100px;margin:32px auto;padding:28px;background:#141428;border:1px solid #2d2d4a;border-radius:12px;color:#e0e0e0;font-family:'Segoe UI',Tahoma,sans-serif;line-height:1.65}.current-state h2{color:#74b9ff;margin-bottom:6px}.current-state h3{color:#fff;margin:18px 0 6px}.current-state a{color:#74b9ff}.current-state ul{margin-left:20px}.current-state .note{color:#b2bec3;font-size:14px}</style><section class="current-state"><h2>Current state — verified 1 January 2027</h2>
+<p class="note">PowerShot is a developer-edition demonstration platform with synthetic/seeded demo data, not a production deployment for a real operator. Status below is what was verified in the org; honest limits are stated plainly.</p>
+<h3>Agents</h3><ul>
+<li><strong>O&amp;G Operations Assistant (internal) — Version 2 live:</strong> 4 subagents (Production, HSE, Compliance, Ops) with 8 custom Apex actions wired; read actions grounded in Preview, write actions confirmation-gated (no business write executed in testing).</li>
+<li><strong>PowerShot Portal Agent — Version 2 live on the JV Partner Portal:</strong> separate read-only Service Agent for logged-in partner users (production, JV invoices, compliance, HSE, permits guidance; no write actions), delivered through Enhanced Chat v2 / Embedded Messaging with Omni-Channel flow routing and a fallback queue. Chat is placed on the authenticated Home page; guests see the login page only.</li></ul>
+<h3>Demos</h3><ul>
+<li><a href="https://abdoaddouli.github.io/portfolio/videos/PowerShot-Client-Demo-ALLO-Style.mp4">Client demo (2:52)</a> · <a href="https://abdoaddouli.github.io/portfolio/videos/PowerShot-Technical-Demo-ALLO-Style.mp4">Technical demo (2:57)</a> · <a href="https://abdoaddouli.github.io/portfolio/videos/PowerShot-Portal-Demo.mp4">Portal + agent demo (2:09)</a></li>
+<li>Portfolio: <a href="https://abdoaddouli.github.io/portfolio/#powershot">abdoaddouli.github.io/portfolio/#powershot</a></li></ul>
+<h3>Integrations — verified status</h3><ul>
+<li><strong>Slack HSE alerts:</strong> webhook rotated to the #hse-emergency channel, test alert received, old webhook revoked.</li>
+<li><strong>OilPriceAPI:</strong> live from Salesforce (WTI price returned HTTP 200).</li>
+<li><strong>EIA:</strong> API key configured in a protected custom setting and tested successfully.</li>
+<li><strong>SCADA/PI:</strong> HMAC-SHA256-signed simulator bridge; bad signatures fail closed (401), a correctly signed payload persisted a Measurement record. Synthetic telemetry pattern, not live industrial SCADA.</li>
+<li><strong>WhatsApp Cloud API:</strong> permanent System User token in a protected credential; outbound template sent from Salesforce and received; inbound webhook verified with a Meta dashboard test message (WA-00002); Meta app published with a public <a href="privacy-policy.html">privacy policy</a>. Real inbound messages need a separate production WhatsApp number.</li>
+<li><strong>Petrel / EPA CDX:</strong> integration patterns in code only — no live credentials, not live geological sync or regulatory filing.</li></ul>
+<h3>Org health &amp; counting basis</h3><ul>
+<li>Data storage reduced from 104% to <strong>38%</strong> (seed Inspections trimmed, demo data kept).</li>
+<li>Counts on these pages use a core-PowerShot basis (Store/GTM assets in the same org/repo excluded); org, repo and documentation counts can differ by basis and date, so treat headline numbers as dated snapshots, not exact inventories.</li></ul></section>
+    <div class="footer">PowerShot — Oil &amp; Gas Salesforce Solution &bull; Confidential &bull; Updated January 2027</div>
 </body>
 </html>

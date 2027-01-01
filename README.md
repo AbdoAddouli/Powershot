@@ -9,7 +9,7 @@ regulatory compliance across every segment.
 - JV Partner Portal (Experience Cloud): https://orgfarm-4d94271bcc-dev-ed.develop.my.site.com/PowerShot
 - Portfolio: https://abdoaddouli.github.io/portfolio/
 
-## Honest status (2026-12-31)
+## Honest status (2027-01-01)
 
 This is a developer-edition demonstration platform with synthetic/seeded data,
 not a production deployment for a real operator.
@@ -17,15 +17,19 @@ not a production deployment for a real operator.
 Verified in the org on 2026-12-31: PowerShot app with wells, production
 allocations, HSE incidents, joint ventures, invoices and portal access
 requests (23 requests); 9 active triggers; 12 Flows in the org (9 active);
-one active Agentforce agent (O&G Operations Assistant, 7 topics + router);
-an active Experience Cloud PowerShot site with login and partner access
-request; 7 Named Credentials in the org.
+O&G Operations Assistant Version 2 live (4 subagents, 8 custom Apex actions,
+confirmation-gated writes); PowerShot Portal Agent Version 2 live on the JV
+Partner Portal (read-only guidance, Enhanced Chat v2, Omni-Channel routing);
+Slack HSE webhook rotated and tested; data storage 38%; OilPriceAPI live;
+EIA tested successfully; SCADA HMAC simulator persisted a Measurement
+(synthetic); WhatsApp outbound received and inbound webhook test verified,
+Meta app published (real inbound needs a separate production number).
+Demos: https://abdoaddouli.github.io/portfolio/#powershot
 
 Known limits, stated plainly:
 
-- Agentforce topics exist in source as 12 GenAI plugins, but wired actions
-  were not verified end to end in the org audit. Do not claim 8 working
-  functions until each action is tested live.
+- Internal agent write actions are confirmation-gated and were not executed
+  in testing; portal agent is read-only guidance with no write actions.
 - SCADA/PI, Petrel and EPA/CDX are integration patterns verified against
   test/bridge endpoints in a dev org. No SCADA, Petrel or EPA Named
   Credential was present in the org audit, so do not claim live industrial
